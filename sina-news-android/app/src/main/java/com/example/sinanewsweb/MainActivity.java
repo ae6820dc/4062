@@ -524,7 +524,7 @@ public class MainActivity extends Activity {
 
     private void updateToolbar() {
         tabPicker.setText(getString(R.string.tabs_count, tabs.size()));
-        closeButton.setEnabled(tabs.size() > 1);
+        closeButton.setEnabled(!tabs.isEmpty());
         shareButton.setEnabled(shareableUrl() != null);
     }
 
@@ -550,12 +550,14 @@ public class MainActivity extends Activity {
 
     private void closeTab(WebView tab) {
         int index = tabs.indexOf(tab);
-        if (index < 0 || tabs.size() == 1) {
+        if (index < 0) {
             return;
         }
         tabs.remove(index);
         tabUrls.remove(tab);
-        if (tab == activeTab) {
+        if (tabs.isEmpty()) {
+            openHomeTab();
+        } else if (tab == activeTab) {
             showTab(tabs.get(Math.max(0, index - 1)));
         } else {
             updateToolbar();

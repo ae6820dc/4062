@@ -28,6 +28,15 @@ jobs:
       - name: Build APK
         working-directory: gsmarena-android
         run: gradle :app:assembleDebug --no-daemon
+      - name: Verify installable APK
+        working-directory: gsmarena-android
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsmarena-newtab-1.7
+          path: gsmarena-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -35,6 +44,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Verify touch refresh in Android
+        timeout-minutes: 5
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -45,7 +55,7 @@ jobs:
             gradle :app:assembleDebugAndroidTest --no-daemon &&
             adb install app/build/outputs/apk/debug/app-debug.apk &&
             adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
-            adb shell am instrument -w -r com.example.gsmarenawrapper.test/com.example.gsmarenawrapper.RefreshTestRunner > refresh-test.log &&
+            timeout 90s adb shell am instrument -w -r com.example.gsmarenawrapper.test/com.example.gsmarenawrapper.RefreshTestRunner > refresh-test.log &&
             cat refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_STATUS_CODE: 0' refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_CODE: -1' refresh-test.log
@@ -56,25 +66,25 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='com.example.gsmarenawrapper' versionCode='7' versionName='1.6'" <<< "$metadata"
+          grep -F "package: name='com.example.gsmarenawrapper' versionCode='8' versionName='1.7'" <<< "$metadata"
           grep -Fx "application-label:'GSMArena'" <<< "$metadata"
           grep -Fx "targetSdkVersion:'36'" <<< "$metadata"
           grep -F "launchable-activity: name='com.example.gsmarenawrapper.MainActivity'" <<< "$metadata"
       - name: Prepare versioned APK and compare signing certificates
         run: |
-          mkdir -p apk/8
-          cp gsmarena-android/app/build/outputs/apk/debug/app-debug.apk apk/8/gsmarena-multitab-1.6.apk
+          mkdir -p apk/9
+          cp gsmarena-android/app/build/outputs/apk/debug/app-debug.apk apk/9/gsmarena-multitab-1.7.apk
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           signer() {
             "$apksigner" verify --print-certs "$1" | grep -F 'certificate SHA-256 digest:'
           }
-          original=$(signer apk/7/gsmarena-multitab-1.5.apk)
-          current=$(signer apk/8/gsmarena-multitab-1.6.apk)
+          original=$(signer apk/8/gsmarena-multitab-1.6.apk)
+          current=$(signer apk/9/gsmarena-multitab-1.7.apk)
           if [[ "$original" != "$current" ]]; then
             echo "::warning::APK signing certificates differ. Android will require a fresh install."
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: gsmarena-multitab-1.6
-          path: apk/8/gsmarena-multitab-1.6.apk
+          name: gsmarena-multitab-1.7
+          path: apk/9/gsmarena-multitab-1.7.apk
           if-no-files-found: error

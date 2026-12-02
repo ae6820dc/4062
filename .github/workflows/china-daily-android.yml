@@ -28,6 +28,15 @@ jobs:
       - name: Build APK
         working-directory: china-daily-android
         run: gradle :app:assembleDebug --no-daemon
+      - name: Verify installable APK
+        working-directory: china-daily-android
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: china-daily-newtab-1.10
+          path: china-daily-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -35,6 +44,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Verify touch refresh in Android
+        timeout-minutes: 5
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -45,7 +55,7 @@ jobs:
             gradle :app:assembleDebugAndroidTest --no-daemon &&
             adb install app/build/outputs/apk/debug/app-debug.apk &&
             adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
-            adb shell am instrument -w -r com.example.chinadailycn.test/com.example.chinadailycn.RefreshTestRunner > refresh-test.log &&
+            timeout 90s adb shell am instrument -w -r com.example.chinadailycn.test/com.example.chinadailycn.RefreshTestRunner > refresh-test.log &&
             cat refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_STATUS_CODE: 0' refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_CODE: -1' refresh-test.log
@@ -56,25 +66,25 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='com.example.chinadailycn' versionCode='10' versionName='1.9'" <<< "$metadata"
+          grep -F "package: name='com.example.chinadailycn' versionCode='11' versionName='1.10'" <<< "$metadata"
           grep -Fx "application-label:'China Daily 中文'" <<< "$metadata"
           grep -Fx "targetSdkVersion:'36'" <<< "$metadata"
           grep -F "launchable-activity: name='com.example.chinadailycn.MainActivity'" <<< "$metadata"
       - name: Prepare versioned APK and compare signing certificates
         run: |
-          mkdir -p apk/8
-          cp china-daily-android/app/build/outputs/apk/debug/app-debug.apk apk/8/china-daily-multitab-1.9.apk
+          mkdir -p apk/9
+          cp china-daily-android/app/build/outputs/apk/debug/app-debug.apk apk/9/china-daily-multitab-1.10.apk
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           signer() {
             "$apksigner" verify --print-certs "$1" | grep -F 'certificate SHA-256 digest:'
           }
-          original=$(signer apk/7/china-daily-multitab-1.8.apk)
-          current=$(signer apk/8/china-daily-multitab-1.9.apk)
+          original=$(signer apk/8/china-daily-multitab-1.9.apk)
+          current=$(signer apk/9/china-daily-multitab-1.10.apk)
           if [[ "$original" != "$current" ]]; then
             echo "::warning::APK signing certificates differ. Android will require a fresh install."
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: china-daily-multitab-1.9
-          path: apk/8/china-daily-multitab-1.9.apk
+          name: china-daily-multitab-1.10
+          path: apk/9/china-daily-multitab-1.10.apk
           if-no-files-found: error

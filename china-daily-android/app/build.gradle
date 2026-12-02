@@ -11,8 +11,8 @@ android {
         applicationId 'com.example.chinadailycn'
         minSdk 23
         targetSdk 36
-        versionCode 10
+        versionCode 11
         testInstrumentationRunner 'com.example.chinadailycn.RefreshTestRunner'
-        versionName '1.9'
+        versionName '1.10'
     }
 }
