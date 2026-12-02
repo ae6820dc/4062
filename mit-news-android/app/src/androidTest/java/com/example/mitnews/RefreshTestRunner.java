@@ -44,6 +44,7 @@ public class RefreshTestRunner extends Instrumentation {
         try {
             verifyDownloadAddress();
             verifyRefresh();
+            verifyLastTabClose();
             result.putString("stream", "\nActive-tab reload, scrolling and zoom checks passed.\n");
             sendStatus(0, status);
             finish(Activity.RESULT_OK, result);
@@ -113,6 +114,34 @@ public class RefreshTestRunner extends Instrumentation {
                 "A pull inside a scrolled page reloaded it (" + secondLoads.get() + " requests)");
         runOnMainSync(() -> check(active.getSettings().getBuiltInZoomControls() && active.zoomIn(),
                 "WebView zoom is unavailable"));
+    }
+
+    private void verifyLastTabClose() {
+        Activity activity = startActivitySync(new Intent(getTargetContext(), MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        runOnMainSync(() -> {
+            ViewGroup root = (ViewGroup) ((ViewGroup) activity.findViewById(
+                    android.R.id.content)).getChildAt(0);
+            ViewGroup toolbar = (ViewGroup) root.getChildAt(1);
+            ViewGroup page = (ViewGroup) root.getChildAt(2);
+            Button close = (Button) toolbar.getChildAt(2);
+            Button count = (Button) toolbar.getChildAt(0);
+            while (!count.getText().toString().equals(
+                    getTargetContext().getString(com.example.mitnews.R.string.tabs_count, 1))) {
+                close.performClick();
+            }
+            for (int i = 0; i < 2; i++) {
+                WebView previous = (WebView) page.getChildAt(0);
+                check(close.isEnabled(), "Close must remain enabled for the last tab");
+                close.performClick();
+                WebView replacement = (WebView) page.getChildAt(0);
+                check(replacement != previous, "Closing the last tab must create a new WebView");
+                check("https://news.mit.edu/".equals(replacement.getUrl()),
+                        "Replacement tab must open the same home page as New tab");
+                check(page.getChildCount() == 1, "Exactly one replacement page must be shown");
+            }
+        });
+        runOnMainSync(activity::finish);
     }
 
     private static void loadFixture(WebView tab, String url, AtomicInteger loads,
