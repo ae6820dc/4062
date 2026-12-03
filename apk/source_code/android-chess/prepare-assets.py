@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib, json, re, shutil
 from html.parser import HTMLParser
 project = Path(__file__).resolve().parent
-repo = project.parent
+repo = project.parents[2]
 source = repo / 'chess/3'
 output = project / 'app/build/generated/offline'
 def natural(path):

@@ -4,14 +4,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'google-search-android/**'
+      - 'apk/source_code/google-search-android/**'
       - '.github/workflows/google-search-android.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: google-search-android
+        working-directory: apk/source_code/google-search-android
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,4 +31,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Google-Search-APK
-          path: google-search-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/source_code/google-search-android/app/build/outputs/apk/debug/app-debug.apk

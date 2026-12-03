@@ -2,7 +2,7 @@ name: Chess Samples 3 APK
 on:
   push:
     paths:
-      - 'android-chess/**'
+      - 'apk/source_code/android-chess/**'
       - 'chess/3/**'
       - '.github/workflows/chess-samples-3.yml'
   workflow_dispatch:
@@ -33,13 +33,13 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Build APK and native runtime tests
-        working-directory: android-chess
+        working-directory: apk/source_code/android-chess
         run: gradle --no-daemon assembleDebug assembleDebugAndroidTest lintDebug
       - name: Verify packaged source bytes and previous releases
         run: |
-          python3 android-chess/verify-apk.py android-chess/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose android-chess/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android-chess/app/build/outputs/apk/debug/app-debug.apk
+          python3 apk/source_code/android-chess/verify-apk.py apk/source_code/android-chess/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose apk/source_code/android-chess/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging apk/source_code/android-chess/app/build/outputs/apk/debug/app-debug.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -52,28 +52,28 @@ jobs:
           arch: x86_64
           target: default
           profile: pixel_2
-          script: android-chess/android-tests.sh
+          script: apk/source_code/android-chess/android-tests.sh
       - name: Upload build and test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: chess-samples-3-build-and-tests
           path: |
-            android-chess/app/build/outputs/apk/**/*.apk
-            android-chess/app/build/reports/lint-results-debug.html
-            android-chess/test-results/
-            android-chess/app/build/generated/offline/catalog.json
-            android-chess/app/build/generated/offline/source-checksums.json
+            apk/source_code/android-chess/app/build/outputs/apk/**/*.apk
+            apk/source_code/android-chess/app/build/reports/lint-results-debug.html
+            apk/source_code/android-chess/test-results/
+            apk/source_code/android-chess/app/build/generated/offline/catalog.json
+            apk/source_code/android-chess/app/build/generated/offline/source-checksums.json
       - name: Publish a distinct immutable APK alongside existing releases
         env:
           RELEASE_NAME: chess-studio-3-v1.apk
         run: |
           test ! -e "apk/$RELEASE_NAME"
-          cp android-chess/app/build/outputs/apk/debug/app-debug.apk "apk/$RELEASE_NAME"
-          cp android-chess/app/build/generated/offline/catalog.json apk/chess-studio-3-v1-catalog.json
-          cp android-chess/app/build/generated/offline/source-checksums.json apk/chess-studio-3-v1-sources.json
-          cp android-chess/test-results/seed.txt apk/chess-studio-3-v1-test-seed.txt
-          cp android-chess/test-results/restore.txt apk/chess-studio-3-v1-test-restore.txt
+          cp apk/source_code/android-chess/app/build/outputs/apk/debug/app-debug.apk "apk/$RELEASE_NAME"
+          cp apk/source_code/android-chess/app/build/generated/offline/catalog.json apk/chess-studio-3-v1-catalog.json
+          cp apk/source_code/android-chess/app/build/generated/offline/source-checksums.json apk/chess-studio-3-v1-sources.json
+          cp apk/source_code/android-chess/test-results/seed.txt apk/chess-studio-3-v1-test-seed.txt
+          cp apk/source_code/android-chess/test-results/restore.txt apk/chess-studio-3-v1-test-restore.txt
           sha256sum "apk/$RELEASE_NAME" > apk/chess-studio-3-v1.sha256
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

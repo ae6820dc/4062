@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/china-daily-android.yml'
-      - 'china-daily-android/**'
+      - 'apk/source_code/china-daily-android/**'
 
 jobs:
   build:
@@ -26,16 +26,16 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Build APK
-        working-directory: china-daily-android
+        working-directory: apk/source_code/china-daily-android
         run: gradle :app:assembleDebug --no-daemon
       - name: Verify installable APK
-        working-directory: china-daily-android
+        working-directory: apk/source_code/china-daily-android
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: china-daily-newtab-1.10
-          path: china-daily-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/source_code/china-daily-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Enable emulator hardware acceleration
         run: |
@@ -51,7 +51,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: >-
-            cd china-daily-android &&
+            cd apk/source_code/china-daily-android &&
             gradle :app:assembleDebugAndroidTest --no-daemon &&
             adb install app/build/outputs/apk/debug/app-debug.apk &&
             adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
@@ -60,7 +60,7 @@ jobs:
             grep -Fx 'INSTRUMENTATION_STATUS_CODE: 0' refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_CODE: -1' refresh-test.log
       - name: Verify APK signature and metadata
-        working-directory: china-daily-android
+        working-directory: apk/source_code/china-daily-android
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -73,7 +73,7 @@ jobs:
       - name: Prepare versioned APK and compare signing certificates
         run: |
           mkdir -p apk/9
-          cp china-daily-android/app/build/outputs/apk/debug/app-debug.apk apk/9/china-daily-multitab-1.10.apk
+          cp apk/source_code/china-daily-android/app/build/outputs/apk/debug/app-debug.apk apk/9/china-daily-multitab-1.10.apk
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           signer() {
             "$apksigner" verify --print-certs "$1" | grep -F 'certificate SHA-256 digest:'

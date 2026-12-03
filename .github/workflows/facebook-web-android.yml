@@ -4,14 +4,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'facebook-web-android/**'
+      - 'apk/source_code/facebook-web-android/**'
       - '.github/workflows/facebook-web-android.yml'
 jobs:
   build:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: facebook-web-android
+        working-directory: apk/source_code/facebook-web-android
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,5 +42,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Facebook-Web-APK
-          path: facebook-web-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/source_code/facebook-web-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

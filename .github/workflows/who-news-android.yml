@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/who-news-android.yml'
-      - 'who-news-android/**'
+      - 'apk/source_code/who-news-android/**'
 
 jobs:
   build:
@@ -26,16 +26,16 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Build APK
-        working-directory: who-news-android
+        working-directory: apk/source_code/who-news-android
         run: gradle :app:assembleDebug --no-daemon
       - name: Verify installable APK
-        working-directory: who-news-android
+        working-directory: apk/source_code/who-news-android
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: who-news-newtab-1.8
-          path: who-news-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/source_code/who-news-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Enable emulator hardware acceleration
         run: |
@@ -51,7 +51,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: >-
-            cd who-news-android &&
+            cd apk/source_code/who-news-android &&
             gradle :app:assembleDebugAndroidTest --no-daemon &&
             adb install app/build/outputs/apk/debug/app-debug.apk &&
             adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk &&
@@ -60,7 +60,7 @@ jobs:
             grep -Fx 'INSTRUMENTATION_STATUS_CODE: 0' refresh-test.log &&
             grep -Fx 'INSTRUMENTATION_CODE: -1' refresh-test.log
       - name: Verify APK signature and metadata
-        working-directory: who-news-android
+        working-directory: apk/source_code/who-news-android
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -73,7 +73,7 @@ jobs:
       - name: Prepare versioned APK and compare signing certificates
         run: |
           mkdir -p apk/9
-          cp who-news-android/app/build/outputs/apk/debug/app-debug.apk apk/9/who-news-multitab-1.8.apk
+          cp apk/source_code/who-news-android/app/build/outputs/apk/debug/app-debug.apk apk/9/who-news-multitab-1.8.apk
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           signer() {
             "$apksigner" verify --print-certs "$1" | grep -F 'certificate SHA-256 digest:'

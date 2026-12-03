@@ -4,14 +4,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'fritz-chess-android/**'
+      - 'apk/source_code/fritz-chess-android/**'
       - '.github/workflows/fritz-chess-android.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: fritz-chess-android
+        working-directory: apk/source_code/fritz-chess-android
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,4 +31,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Fritz-Chess-APK
-          path: fritz-chess-android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/source_code/fritz-chess-android/app/build/outputs/apk/debug/app-debug.apk

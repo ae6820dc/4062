@@ -1,7 +1,7 @@
 """Verify the actual APK, unchanged source bytes, catalog and release immutability."""
 from pathlib import Path
 import hashlib, json, subprocess, sys, zipfile
-repo = Path(__file__).resolve().parent.parent
+repo = Path(__file__).resolve().parents[3]
 apk = Path(sys.argv[1])
 with zipfile.ZipFile(apk) as z:
     catalog = json.loads(z.read('assets/catalog.json'))
