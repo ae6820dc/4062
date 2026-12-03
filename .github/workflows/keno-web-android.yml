@@ -34,7 +34,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: keno-newtab-1.3
+          name: keno-newtab-1.4
           path: keno-web-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Enable emulator hardware acceleration
@@ -66,16 +66,16 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='io.github.ae6820dc.kenoweb' versionCode='4' versionName='1.3'" <<< "$metadata"
+          grep -F "package: name='io.github.ae6820dc.kenoweb' versionCode='5' versionName='1.4'" <<< "$metadata"
           grep -Fx "application-label:'Kenó sorsolások'" <<< "$metadata"
           grep -Fx "targetSdkVersion:'36'" <<< "$metadata"
           grep -F "launchable-activity: name='io.github.ae6820dc.kenoweb.MainActivity'" <<< "$metadata"
       - name: Prepare versioned APK
         run: |
           mkdir -p apk/9
-          cp keno-web-android/app/build/outputs/apk/debug/app-debug.apk apk/9/keno-multitab-1.3.apk
+          cp keno-web-android/app/build/outputs/apk/debug/app-debug.apk apk/9/keno-multitab-1.4.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: keno-multitab-1.3
-          path: apk/9/keno-multitab-1.3.apk
+          name: keno-multitab-1.4
+          path: apk/9/keno-multitab-1.4.apk
           if-no-files-found: error
