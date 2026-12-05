@@ -1,0 +1,18 @@
+{
+  "name": "sajat-messenger-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild app.js --bundle --platform=browser --target=es2022 --format=esm --minify --outfile=dist/app.js",
+    "test": "npm run build && node test/browser.cjs"
+  },
+  "dependencies": {
+    "firebase": "13.4.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "prettier": "3.6.2",
+    "playwright": "1.58.2"
+  }
+}

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-title" content="Saját Messenger" />
+    <meta name="theme-color" content="#123354" />
+    <meta name="description" content="A Saját Messenger webes felülete" />
+    <title>Saját Messenger</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="stylesheet" href="/app.css?v=totp-1" />
+    <script type="module" src="/app.js?v=totp-1"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <img src="/icon.svg" alt="" width="44" height="44" />
+        <h1>Saját Messenger</h1>
+        <button id="logout" class="quiet" hidden>Kijelentkezés</button>
+      </header>
+      <p id="status" role="status"></p>
+      <p id="starting" class="gate startup" role="status">Betöltés…</p>
+      <section id="gate" class="gate" hidden>
+        <form id="login" hidden>
+          <h2>Belépés</h2>
+          <label
+            >E-mail-cím
+            <input id="email" type="email" autocomplete="username" required
+          /></label>
+          <label
+            >Jelszó
+            <input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              minlength="6"
+          /></label>
+          <div class="actions">
+            <button type="submit">Belépés</button
+            ><button type="submit" class="quiet" value="signup">Új fiók</button>
+          </div>
+        </form>
+        <section id="verify" hidden>
+          <h2>E-mail megerősítése</h2>
+          <p>
+            Nyisd meg a megerősítő e-mailben kapott linket, majd térj vissza
+            ide.
+          </p>
+          <div class="actions">
+            <button id="verified">Megerősítettem</button
+            ><button class="quiet" id="resend">Levél újraküldése</button>
+          </div>
+        </section>
+      </section>
+      <form id="mfa-login" class="gate" hidden>
+        <h2>Hitelesítő alkalmazás</h2>
+        <p>Írd be a Saját Messengerhez tartozó kódot a Google Hitelesítőből.</p>
+        <label id="mfa-factor-label" hidden
+          >Hitelesítő
+          <select id="mfa-factor"></select
+        ></label>
+        <label
+          >Hatjegyű kód
+          <input
+            id="mfa-login-code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            required
+        /></label>
+        <div class="actions">
+          <button type="submit">Ellenőrzés és belépés</button
+          ><button type="button" class="quiet" id="mfa-login-cancel">
+            Vissza
+          </button>
+        </div>
+      </form>
+      <section id="messenger" class="messenger" hidden>
+        <aside id="sidebar">
+          <h2>Beszélgetések</h2>
+          <button id="notes" class="notes">Saját Jegyzet</button>
+          <div id="conversations"></div>
+          <form id="contact">
+            <label
+              >Partner azonosítója<input
+                id="peer"
+                autocomplete="off"
+                required
+                maxlength="128"
+            /></label>
+            <button type="submit" class="quiet">Beszélgetés megnyitása</button>
+          </form>
+          <button id="copy-id" class="quiet">Saját azonosító másolása</button>
+          <button id="notify" class="quiet">Értesítések bekapcsolása</button>
+          <button id="mfa-settings" type="button" class="quiet">
+            Kétlépcsős belépés
+          </button>
+          <p id="install" hidden>
+            iPhone-on a Safari megosztási menüjéből válaszd a Hozzáadás a
+            főképernyőhöz lehetőséget.
+          </p>
+        </aside>
+        <section id="chat" class="chat" aria-label="Beszélgetés" hidden>
+          <div class="chat-head">
+            <button id="back" class="quiet">Beszélgetések</button>
+            <h2 id="partner"></h2>
+            <button id="rename" class="quiet" hidden>Név szerkesztése</button>
+          </div>
+          <form id="compose">
+            <label for="message">Üzenet</label>
+            <textarea
+              id="message"
+              rows="4"
+              maxlength="2000"
+              placeholder="Írj üzenetet"
+            ></textarea>
+            <p id="attachment" aria-live="polite" hidden></p>
+            <div class="actions">
+              <label class="file-button"
+                >Fájl csatolása<input type="file" id="file"
+              /></label>
+              <button type="button" class="quiet" id="remove" hidden>
+                Csatolás törlése
+              </button>
+              <button type="submit" id="send">Küldés</button>
+            </div>
+          </form>
+          <ol id="messages" aria-label="Üzenetek, a legújabbal kezdve"></ol>
+        </section>
+      </section>
+      <dialog id="mfa-dialog" aria-labelledby="mfa-settings-title">
+        <form id="mfa-setup">
+          <h2 id="mfa-settings-title">Kétlépcsős belépés</h2>
+          <p id="mfa-settings-status" role="status" aria-live="polite"></p>
+          <div id="mfa-secret" hidden>
+            <p>
+              Olvasd be a QR-kódot. Ha ezen a telefonon használod a Hitelesítőt,
+              válaszd a beállítókulcs manuális megadását, és állítsd időalapúra.
+            </p>
+            <canvas
+              id="mfa-qr"
+              aria-label="A Saját Messenger beállító QR-kódja"
+              role="img"
+            ></canvas>
+            <label
+              >Időalapú beállítókulcs
+              <input
+                id="mfa-manual-key"
+                type="text"
+                readonly
+                autocomplete="off"
+                spellcheck="false"
+            /></label>
+            <label
+              >Hatjegyű kód
+              <input
+                id="mfa-setup-code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+            /></label>
+          </div>
+          <div class="actions">
+            <button type="button" id="mfa-start">Beállítás indítása</button>
+            <button type="submit" id="mfa-save" hidden>Mentés</button>
+            <button type="button" class="quiet" id="mfa-close">Bezárás</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="rename-dialog">
+        <form id="rename-form">
+          <h2>Partner neve</h2>
+          <label
+            >Név <input id="contact-name" maxlength="60" autocomplete="off"
+          /></label>
+          <p>Üresen hagyva az azonosító jelenik meg.</p>
+          <label
+            >PIN-kód
+            <input
+              id="contact-pin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="off"
+              required
+          /></label>
+          <p id="rename-error" role="status" hidden></p>
+          <div class="actions">
+            <button type="submit">Mentés</button
+            ><button type="button" id="cancel-name" class="quiet">Mégse</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </body>
+</html>
