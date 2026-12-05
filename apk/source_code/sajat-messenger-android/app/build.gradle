@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application' version '8.9.1'
+}
+
+android {
+    namespace 'hu.sajat.messenger'
+    compileSdk 35
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'hu.sajat.messenger.preview'
+        minSdk 26
+        targetSdk 35
+        versionCode 15
+        versionName '0.5.0-preview'
+        buildConfigField 'String', 'BACKEND_URL', '"https://sajat-messenger.ae6820dc-message.workers.dev"'
+    }
+
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.firebase:firebase-auth:24.0.1'
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
+    implementation 'com.google.zxing:core:3.5.3'
+    testImplementation 'junit:junit:4.13.2'
+}
