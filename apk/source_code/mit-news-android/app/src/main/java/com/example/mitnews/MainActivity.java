@@ -34,6 +34,9 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Scanner;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -55,6 +58,20 @@ public class MainActivity extends Activity {
     private Button closeButton;
     private Button shareButton;
     private WebView activeTab;
+    private String readerScript = "";
+
+    private void pauseReader(WebView view) {
+        if (view != null) {
+            view.evaluateJavascript("document.getElementById('mit-news-reader')"
+                    + "?.dispatchEvent(new Event('pause'));", null);
+        }
+    }
+
+    private void installReader(WebView view, String url) {
+        if (url != null && url.startsWith("https://news.mit.edu/")) {
+            view.evaluateJavascript(readerScript, null);
+        }
+    }
     private WebView filePickerTab;
     private ValueCallback<Uri[]> filePickerCallback;
     private boolean programIdExpanded;
@@ -63,6 +80,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        try (InputStream input = getAssets().open("reader.js");
+             Scanner scanner = new Scanner(input, "UTF-8")) {
+            readerScript = scanner.useDelimiter("\\A").next();
+        } catch (IOException error) {
+            android.util.Log.e("MIT News", "Cannot load reader", error);
+        }
         if (state != null) {
             downloadUrl = state.getString("downloadUrl");
             downloadAgent = state.getString("downloadAgent");
@@ -370,6 +393,7 @@ public class MainActivity extends Activity {
         tab.setWebViewClient(new WebViewClient() {
             @Override
             public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                installReader(view, url);
                 rememberUrl(view, url);
                 saveSession();
                 if (view == activeTab) {
@@ -378,7 +402,13 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                pauseReader(view);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                installReader(view, url);
                 if (view == activeTab) {
                     updateToolbar();
                 }
@@ -515,6 +545,7 @@ public class MainActivity extends Activity {
     }
 
     private void showTab(WebView tab) {
+        if (activeTab != tab) pauseReader(activeTab);
         page.removeAllViews();
         page.addView(tab, new FrameLayout.LayoutParams(-1, -1));
         activeTab = tab;
@@ -599,6 +630,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        pauseReader(activeTab);
         saveSession();
         super.onPause();
     }
