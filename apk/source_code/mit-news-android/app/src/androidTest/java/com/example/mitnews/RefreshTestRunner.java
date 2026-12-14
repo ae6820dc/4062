@@ -95,8 +95,8 @@ public class RefreshTestRunner extends Instrumentation {
         runOnMainSync(() -> {
             ViewGroup content = activity.findViewById(android.R.id.content);
             ViewGroup root = (ViewGroup) content.getChildAt(0);
-            ViewGroup toolbar = (ViewGroup) root.getChildAt(1);
-            ViewGroup page = (ViewGroup) root.getChildAt(2);
+            ViewGroup toolbar = (ViewGroup) root.getChildAt(0);
+            ViewGroup page = (ViewGroup) root.getChildAt(1);
             tabs[0] = (WebView) page.getChildAt(0);
             loadFixture(tabs[0], FIRST, firstLoads, new AtomicInteger());
             ((Button) toolbar.getChildAt(1)).performClick();
@@ -134,8 +134,8 @@ public class RefreshTestRunner extends Instrumentation {
         runOnMainSync(() -> {
             ViewGroup root = (ViewGroup) ((ViewGroup) activity.findViewById(
                     android.R.id.content)).getChildAt(0);
-            ViewGroup toolbar = (ViewGroup) root.getChildAt(1);
-            ViewGroup page = (ViewGroup) root.getChildAt(2);
+            ViewGroup toolbar = (ViewGroup) root.getChildAt(0);
+            ViewGroup page = (ViewGroup) root.getChildAt(1);
             Button close = (Button) toolbar.getChildAt(2);
             Button count = (Button) toolbar.getChildAt(0);
             if (!count.getText().toString().equals(
@@ -162,7 +162,7 @@ public class RefreshTestRunner extends Instrumentation {
         runOnMainSync(() -> {
             ViewGroup root = (ViewGroup) ((ViewGroup) activity.findViewById(
                     android.R.id.content)).getChildAt(0);
-            tab[0] = (WebView) ((ViewGroup) root.getChildAt(2)).getChildAt(0);
+            tab[0] = (WebView) ((ViewGroup) root.getChildAt(1)).getChildAt(0);
             tab[0].loadDataWithBaseURL("https://news.mit.edu/2026/test-0101",
                     "<main><article><p>First second third</p></article></main>",
                     "text/html", "UTF-8", null);

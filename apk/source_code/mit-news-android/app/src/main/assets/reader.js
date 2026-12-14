@@ -1,10 +1,13 @@
-(() => {
+(speed => {
   if (location.origin !== "https://news.mit.edu" || !document.body) return;
   const key = "09047b93cf35e86b";
   const path = location.pathname.replace(/\/$/, "");
   const old = document.getElementById("mit-news-reader");
   if (old) {
-    if (old.dataset.path === path && old.article?.isConnected) return;
+    if (old.dataset.path === path && old.article?.isConnected) {
+      old.dataset.wpm = speed;
+      return;
+    }
     old.dispatchEvent(new Event("dispose"));
   }
   if (!/^\/\d{4}\/[^/]+$/.test(path)) return;
@@ -16,6 +19,7 @@
   host.id = "mit-news-reader";
   host.dataset.path = path;
   host.article = article;
+  host.dataset.wpm = speed;
   const ui = host.attachShadow({mode: "open"});
   ui.innerHTML = `
     <style>
@@ -27,45 +31,16 @@
       #play {display:block; width:52px; height:52px; padding:0; border-radius:50%;
         font-size:23px; box-shadow:0 4px 16px #0005}
       #play[aria-pressed=true] {background:#8b6500}
-      #settings {position:absolute; right:60px; bottom:5px}
-      section {position:absolute; right:0; bottom:64px; width:min(260px,75vw);
-        background:white; padding:14px; border-radius:12px; box-shadow:0 4px 16px #0005}
-      input {display:block; width:100%; margin:16px 0; accent-color:#b8860b}
     </style>
-    <button id="play"></button>
-    <button id="settings" aria-label="Reading speed" aria-expanded="false">⚙</button>
-    <section hidden>
-      <label>Reading speed · <output></output>
-        <input type="range" min="60" max="1200" step="10">
-      </label>
-      <button id="reset">Reset to 240 WPM</button>
-      <button id="done">Done</button>
-    </section>`;
+    <button id="play"></button>`;
   document.body.append(host);
-  const get = selector => ui.querySelector(selector);
-  const play = get("#play"), slider = get("input"), panel = get("section");
+  const play = ui.querySelector("#play");
   function read(name) {
     try { return Number(localStorage.getItem(name)); } catch { return 0; }
   }
   function save(name, value) {
     try { localStorage.setItem(name, value); } catch {}
   }
-  function syncSpeed() {
-    const speed = read(key);
-    slider.value = speed >= 60 && speed <= 1200 ? speed : 240;
-    get("output").textContent = slider.value + " WPM";
-  }
-  syncSpeed();
-  slider.oninput = () => {
-    save(key, slider.value);
-    get("output").textContent = slider.value + " WPM";
-  };
-  get("#reset").onclick = () => { slider.value = 240; slider.oninput(); };
-  get("#settings").onclick = get("#done").onclick = () => {
-    panel.hidden = !panel.hidden;
-    get("#settings").setAttribute("aria-expanded", String(!panel.hidden));
-  };
-
   const position = key + path;
   const words = [], originals = [];
   let timer, current, index;
@@ -129,7 +104,7 @@
     const rect = current.getBoundingClientRect();
     if (first || rect.top < 20 || rect.bottom > innerHeight - 35)
       current.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
-    timer = setTimeout(step, 60000 / Number(slider.value));
+    timer = setTimeout(step, 60000 / Number(host.dataset.wpm));
   }
   play.onclick = () => {
     if (current) return pause();
@@ -143,13 +118,11 @@
   function visibility() { if (document.hidden) pause(); }
   host.addEventListener("pause", pause);
   window.addEventListener("pagehide", pause);
-  window.addEventListener("storage", syncSpeed);
   document.addEventListener("visibilitychange", visibility);
   host.addEventListener("dispose", () => {
     pause();
     window.removeEventListener("pagehide", pause);
-    window.removeEventListener("storage", syncSpeed);
     document.removeEventListener("visibilitychange", visibility);
     host.remove();
   });
-})();
+})

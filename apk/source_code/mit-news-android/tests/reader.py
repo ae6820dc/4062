@@ -12,10 +12,11 @@ with sync_playwright() as pw:
     page = context.new_page()
     page.clock.install()
     page.clock.pause_at(page.evaluate("Date.now()+1000"))
+    speed = 240
     def visit(address):
         page.goto(address)
-        page.evaluate(script)
-        page.evaluate(script)
+        page.evaluate(script, speed)
+        page.evaluate(script, speed)
     visit(url)
     play = page.locator("#play")
     active = page.locator("span[style]")
@@ -26,9 +27,9 @@ with sync_playwright() as pw:
     assert active.inner_text() == "One"
     play.click()
     assert active.count() == 0 and page.locator("a").inner_text() == "One two"
-    page.locator("#settings").click()
-    page.locator("input").fill("1200")
-    page.locator("#done").click()
+    assert page.locator("#settings").count() == 0
+    speed = 1200
+    page.evaluate(script, speed)
     play.click()
     assert active.inner_text() == "One"
     page.clock.run_for(2000)
@@ -39,7 +40,7 @@ with sync_playwright() as pw:
     play.click()
     assert active.inner_text() == "Title"
     visit(url + "?ref=test")
-    assert page.locator("input").input_value() == "1200"
+    assert page.locator("#mit-news-reader").get_attribute("data-wpm") == "1200"
     play.click()
     assert active.inner_text() == "five"
     page.clock.run_for(9000)
