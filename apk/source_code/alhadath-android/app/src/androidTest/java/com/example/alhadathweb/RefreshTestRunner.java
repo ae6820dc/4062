@@ -43,7 +43,11 @@ public class RefreshTestRunner extends Instrumentation {
         Bundle result = new Bundle();
         try {
             verifyDownloadAddress();
-            verifyRefresh();
+            result.putString("signerSHA256", signerDigest());
+            Activity activity = verifyRefresh();
+            verifyLastTabClose(activity);
+            verifyReader(activity);
+            runOnMainSync(activity::finish);
             result.putString("stream", "\nActive-tab reload, scrolling and zoom checks passed.\n");
             sendStatus(0, status);
             finish(Activity.RESULT_OK, result);
@@ -70,7 +74,17 @@ public class RefreshTestRunner extends Instrumentation {
                 "The page must be a GitHub repository file");
     }
 
-    private void verifyRefresh() {
+    private String signerDigest() throws Exception {
+        android.content.Context context = getTargetContext();
+        byte[] cert = context.getPackageManager().getPackageInfo(context.getPackageName(),
+                android.content.pm.PackageManager.GET_SIGNATURES).signatures[0].toByteArray();
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(cert);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest) hex.append(String.format("%02x", b));
+        return hex.toString();
+    }
+
+    private Activity verifyRefresh() {
         Intent intent = new Intent(getTargetContext(), MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = startActivitySync(intent);
@@ -81,8 +95,8 @@ public class RefreshTestRunner extends Instrumentation {
         runOnMainSync(() -> {
             ViewGroup content = activity.findViewById(android.R.id.content);
             ViewGroup root = (ViewGroup) content.getChildAt(0);
-            ViewGroup toolbar = (ViewGroup) root.getChildAt(1);
-            ViewGroup page = (ViewGroup) root.getChildAt(2);
+            ViewGroup toolbar = (ViewGroup) root.getChildAt(0);
+            ViewGroup page = (ViewGroup) root.getChildAt(1);
             tabs[0] = (WebView) page.getChildAt(0);
             loadFixture(tabs[0], FIRST, firstLoads, new AtomicInteger());
             ((Button) toolbar.getChildAt(1)).performClick();
@@ -113,6 +127,59 @@ public class RefreshTestRunner extends Instrumentation {
                 "A pull inside a scrolled page reloaded it (" + secondLoads.get() + " requests)");
         runOnMainSync(() -> check(active.getSettings().getBuiltInZoomControls() && active.zoomIn(),
                 "WebView zoom is unavailable"));
+        return activity;
+    }
+
+    private void verifyLastTabClose(Activity activity) {
+        runOnMainSync(() -> {
+            ViewGroup root = (ViewGroup) ((ViewGroup) activity.findViewById(
+                    android.R.id.content)).getChildAt(0);
+            ViewGroup toolbar = (ViewGroup) root.getChildAt(0);
+            ViewGroup page = (ViewGroup) root.getChildAt(1);
+            Button close = (Button) toolbar.getChildAt(2);
+            Button count = (Button) toolbar.getChildAt(0);
+            if (!count.getText().toString().equals(
+                    getTargetContext().getString(com.example.alhadathweb.R.string.tabs_count, 1))) {
+                close.performClick();
+            }
+            check(count.getText().toString().equals(getTargetContext().getString(
+                    com.example.alhadathweb.R.string.tabs_count, 1)), "Expected a single tab");
+            for (int i = 0; i < 2; i++) {
+                WebView previous = (WebView) page.getChildAt(0);
+                check(close.isEnabled(), "Close must remain enabled for the last tab");
+                close.performClick();
+                WebView replacement = (WebView) page.getChildAt(0);
+                check(replacement != previous, "Closing the last tab must create a new WebView");
+                check("https://www.alhadath.net/".equals(replacement.getUrl()),
+                        "Replacement tab must open the same home page as New tab");
+                check(page.getChildCount() == 1, "Exactly one replacement page must be shown");
+            }
+        });
+    }
+
+    private void verifyReader(Activity activity) throws Exception {
+        WebView[] tab = new WebView[1];
+        runOnMainSync(() -> {
+            ViewGroup root = (ViewGroup) ((ViewGroup) activity.findViewById(
+                    android.R.id.content)).getChildAt(0);
+            tab[0] = (WebView) ((ViewGroup) root.getChildAt(1)).getChildAt(0);
+            tab[0].loadDataWithBaseURL("https://www.alhadath.net/news/test-0101",
+                    "<main><article><p>First second third</p></article></main>",
+                    "text/html", "UTF-8", null);
+        });
+        String test = "(function(){const b=document.querySelector('#news-word-reader')"
+                + "?.shadowRoot.querySelector('#play');if(!b)return false;"
+                + "b.click();const word=document.querySelector('p span[style]');b.click();"
+                + "return word?.textContent==='First' && !document.querySelector('p span')"
+                + " && b.getAttribute('aria-pressed')==='false';})()";
+        java.util.concurrent.CountDownLatch passed = new java.util.concurrent.CountDownLatch(1);
+        for (int attempt = 0; attempt < 50; attempt++) {
+            runOnMainSync(() -> tab[0].evaluateJavascript(test, value -> {
+                if ("true".equals(value)) passed.countDown();
+            }));
+            if (passed.await(200, java.util.concurrent.TimeUnit.MILLISECONDS)) return;
+        }
+        throw new AssertionError("Reader did not start and pause in WebView");
     }
 
     private static void loadFixture(WebView tab, String url, AtomicInteger loads,

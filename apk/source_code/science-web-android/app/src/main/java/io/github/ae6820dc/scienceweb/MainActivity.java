@@ -26,6 +26,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.PopupMenu;
+import android.widget.SeekBar;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -34,6 +36,9 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Scanner;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -45,7 +50,11 @@ public class MainActivity extends Activity {
     private static final String TAB_URLS = "tabUrls";
     private static final String TAB_STATES = "tabStates";
     private static final String ACTIVE_TAB = "activeTab";
-    private static final String PROGRAM_ID_EXPANDED = "programIdExpanded";
+    private static final String READING_SPEED = "readingSpeed";
+    private static final int DEFAULT_WPM = 240;
+    private static final int MIN_WPM = 60;
+    private static final int MAX_WPM = 1200;
+    private static final int STEP_WPM = 10;
 
     private final ArrayList<WebView> tabs = new ArrayList<>();
     private final HashMap<WebView, String> tabUrls = new HashMap<>();
@@ -55,14 +64,35 @@ public class MainActivity extends Activity {
     private Button closeButton;
     private Button shareButton;
     private WebView activeTab;
+    private String readerScript = "";
+
+    private void pauseReader(WebView view) {
+        if (view != null) {
+            view.evaluateJavascript("document.getElementById('news-word-reader')"
+                    + "?.dispatchEvent(new Event('pause'));", null);
+        }
+    }
+
+    private void installReader(WebView view, String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        String host = Uri.parse(url).getHost();
+        if (host != null && (host.equals("science.org") || host.endsWith(".science.org"))) {
+            view.evaluateJavascript(readerScript + "(" + readingSpeed() + ");", null);
+        }
+    }
     private WebView filePickerTab;
     private ValueCallback<Uri[]> filePickerCallback;
-    private boolean programIdExpanded;
     private String downloadUrl, downloadAgent;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        try (InputStream input = getAssets().open("reader.js");
+             Scanner scanner = new Scanner(input, "UTF-8")) {
+            readerScript = scanner.useDelimiter("\\A").next();
+        } catch (IOException error) {
+            android.util.Log.e("MIT News", "Cannot load reader", error);
+        }
         if (state != null) {
             downloadUrl = state.getString("downloadUrl");
             downloadAgent = state.getString("downloadAgent");
@@ -77,18 +107,8 @@ public class MainActivity extends Activity {
         addToolbarButton(toolbar, R.string.new_tab, this::openHomeTab);
         closeButton = addToolbarButton(toolbar, R.string.close_tab, () -> closeTab(activeTab));
         shareButton = addToolbarButton(toolbar, R.string.share, this::shareActivePage);
-        programIdExpanded = state != null && state.getBoolean(PROGRAM_ID_EXPANDED);
-        TextView programId = new TextView(this);
-        programId.setText(getString(R.string.program_id_display, getString(R.string.program_id)));
-        programId.setTextSize(16);
-        programId.setTypeface(Typeface.MONOSPACE);
-        programId.setGravity(Gravity.CENTER);
-        programId.setTextIsSelectable(true);
-        root.addView(programId, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
         Button toggle = new Button(this);
-        toggle.setText(R.string.program_id_toggle);
+        toggle.setText(R.string.menu_icon);
         toggle.setTextSize(24);
         toggle.setPadding(0, 0, 0, 0);
         int touchSize = Math.round(48 * getResources().getDisplayMetrics().density);
@@ -97,19 +117,8 @@ public class MainActivity extends Activity {
                 touchSize, LinearLayout.LayoutParams.MATCH_PARENT));
         root.addView(toolbar);
 
-        updateProgramId(programId, toggle);
-        toggle.setOnClickListener(view -> {
-            programIdExpanded = !programIdExpanded;
-            updateProgramId(programId, toggle);
-        });
-        toolbar.addOnLayoutChangeListener((view, left, top, right, bottom,
-                                           oldLeft, oldTop, oldRight, oldBottom) -> {
-            int height = bottom - top;
-            if (programId.getLayoutParams().height != height) {
-                programId.getLayoutParams().height = height;
-                programId.requestLayout();
-            }
-        });
+        toggle.setContentDescription(getString(R.string.more_options));
+        toggle.setOnClickListener(this::showMenu);
 
         page = new FrameLayout(this);
         root.addView(page, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -194,10 +203,72 @@ public class MainActivity extends Activity {
                 .putInt(ACTIVE_TAB, activeIndex).apply();
     }
 
-    private void updateProgramId(TextView programId, Button toggle) {
-        programId.setVisibility(programIdExpanded ? View.VISIBLE : View.GONE);
-        toggle.setContentDescription(getString(programIdExpanded
-                ? R.string.collapse_program_id : R.string.expand_program_id));
+    private void showMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(R.string.settings).setOnMenuItemClickListener(item -> {
+            showSettings();
+            return true;
+        });
+        menu.getMenu().add(R.string.about).setOnMenuItemClickListener(item -> {
+            showAbout();
+            return true;
+        });
+        menu.show();
+    }
+
+    private int readingSpeed() {
+        return sessionPrefs.getInt(READING_SPEED, DEFAULT_WPM);
+    }
+
+    private void showSettings() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        panel.setPadding(padding, padding, padding, 0);
+        TextView label = new TextView(this);
+        label.setTextSize(17);
+        panel.addView(label);
+        SeekBar speed = new SeekBar(this);
+        speed.setMax((MAX_WPM - MIN_WPM) / STEP_WPM);
+        speed.setProgress((readingSpeed() - MIN_WPM) / STEP_WPM);
+        panel.addView(speed);
+        Runnable update = () -> {
+            int wpm = MIN_WPM + speed.getProgress() * STEP_WPM;
+            label.setText(getString(R.string.reading_speed, wpm));
+            speed.setContentDescription(label.getText());
+        };
+        update.run();
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                update.run();
+            }
+            public void onStartTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        Button reset = new Button(this);
+        reset.setText(getString(R.string.reset_speed, DEFAULT_WPM));
+        reset.setOnClickListener(v -> speed.setProgress((DEFAULT_WPM - MIN_WPM) / STEP_WPM));
+        panel.addView(reset);
+        new AlertDialog.Builder(this).setTitle(R.string.settings).setView(panel)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    int wpm = MIN_WPM + speed.getProgress() * STEP_WPM;
+                    sessionPrefs.edit().putInt(READING_SPEED, wpm).apply();
+                    for (WebView tab : tabs) installReader(tab, tab.getUrl());
+                }).show();
+    }
+
+    private void showAbout() {
+        TextView id = new TextView(this);
+        id.setText(getString(R.string.program_id_display, getString(R.string.program_id)));
+        id.setTextSize(16);
+        id.setTypeface(Typeface.MONOSPACE);
+        id.setGravity(Gravity.CENTER);
+        id.setTextIsSelectable(true);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        id.setPadding(0, padding, 0, padding);
+        new AlertDialog.Builder(this).setTitle(R.string.about).setView(id)
+                .setPositiveButton(android.R.string.ok, null).show();
     }
 
     private Button addToolbarButton(LinearLayout toolbar, int label, Runnable action) {
@@ -370,6 +441,7 @@ public class MainActivity extends Activity {
         tab.setWebViewClient(new WebViewClient() {
             @Override
             public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                installReader(view, url);
                 rememberUrl(view, url);
                 saveSession();
                 if (view == activeTab) {
@@ -378,7 +450,13 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                pauseReader(view);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                installReader(view, url);
                 if (view == activeTab) {
                     updateToolbar();
                 }
@@ -515,6 +593,7 @@ public class MainActivity extends Activity {
     }
 
     private void showTab(WebView tab) {
+        if (activeTab != tab) pauseReader(activeTab);
         page.removeAllViews();
         page.addView(tab, new FrameLayout.LayoutParams(-1, -1));
         activeTab = tab;
@@ -580,7 +659,6 @@ public class MainActivity extends Activity {
         }
         state.putParcelableArrayList(TAB_STATES, savedTabs);
         state.putInt(ACTIVE_TAB, tabs.indexOf(activeTab));
-        state.putBoolean(PROGRAM_ID_EXPANDED, programIdExpanded);
         state.putString("downloadUrl", downloadUrl);
         state.putString("downloadAgent", downloadAgent);
         super.onSaveInstanceState(state);
@@ -599,6 +677,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        pauseReader(activeTab);
         saveSession();
         super.onPause();
     }
