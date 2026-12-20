@@ -13,6 +13,16 @@
     .list{display:grid;gap:8px} .item{display:block;background:#1f2937;color:#f3f4f6;text-decoration:none;cursor:pointer}
     .item:hover{background:#374151} .folder{font-weight:700}
   </style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./pwa-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="theme-color" content="#111827">
+<meta name="application-name" content="4062">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="4062">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <div class="wrap">
@@ -55,5 +65,5 @@
     function goBack(){ current.pop(); render(); }
     render();
   </script>
-</body>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", {scope: "./", updateViaCache: "none"}).catch(console.error);</script></body>
 </html>
